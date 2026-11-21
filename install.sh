@@ -49,9 +49,12 @@ HOST_CXX=${VOICE_CUDA_HOST_CXX:-$(ls /usr/bin/g++-1[0-5] 2>/dev/null | sort -V |
 ENGINE_BIN=$ENGINE_SRC/servers/ggml/build-cuda/zonos3-server
 
 # The weights (~1.1 GB) and the built-in voices.
-uv tool run --from huggingface_hub hf download Zyphra/ZONOS3-Mini --revision "$WEIGHTS_REVISION" \
-  --include 'gguf/backbone-ptq.gguf' 'gguf/zac-keep2.gguf' 'gguf/spk-encoder.gguf' 'gguf/steer.gguf' 'gguf/voices/*' \
-  --local-dir "$MODELS" >/dev/null
+HF="uv tool run --from huggingface_hub hf download Zyphra/ZONOS3-Mini --revision $WEIGHTS_REVISION --local-dir $MODELS"
+$HF gguf/backbone-ptq.gguf gguf/zac-keep2.gguf gguf/spk-encoder.gguf gguf/steer.gguf >/dev/null
+$HF --include 'gguf/voices/*' >/dev/null
+for f in backbone-ptq zac-keep2 spk-encoder steer; do
+  [ -s "$MODELS/gguf/$f.gguf" ] || { echo "missing $MODELS/gguf/$f.gguf after the download" >&2; exit 1; }
+done
 
 # Built-in voices laid out as named voices: gguf/voices/English/Wyatt_en-American_M_1.ogg
 # (+ .embedding.npy, .codes.npy) → voices/wyatt/en.ogg (+ en.embedding.npy, en.codes.npy).
