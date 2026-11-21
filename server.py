@@ -244,8 +244,10 @@ async def speech(
                 try:
                     yield await asyncio.to_thread(say, part, kw)
                 except Exception:
+                    # Raised, not returned: the connection breaks off, so a caller never
+                    # mistakes the sentences before it for the whole text.
                     log.exception("generate failed on %r", part[:80])
-                    return
+                    raise
 
     return StreamingResponse(stream(), media_type="application/octet-stream")
 
