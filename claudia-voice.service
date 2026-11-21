@@ -1,0 +1,14 @@
+[Unit]
+Description=Claudia voice: the speech API (server.py) in front of the ZONOS3-Mini engine
+# install.sh fills in the placeholders.
+After=default.target claudia-voice-engine.service
+Wants=claudia-voice-engine.service
+
+[Service]
+Type=simple
+ExecStart=VENV/bin/python SERVER_PY HOST_ARGS --port VOICE_PORT --engine-url http://127.0.0.1:ENGINE_PORT --languages-file LANGUAGES_FILE --token-file TOKEN_FILE --voices-dir VOICES_DIR --default-voice DEFAULT_VOICE
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

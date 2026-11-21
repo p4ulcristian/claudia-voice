@@ -1,0 +1,13 @@
+[Unit]
+Description=Claudia voice engine: ZONOS3-Mini zonos3-server (CUDA), localhost only, kept loaded
+# install.sh fills in the placeholders.
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=ENGINE_BIN MODELS_DIR/gguf/backbone-ptq.gguf --gpu --tts-default-voices-dir VOICES_DIR --port ENGINE_PORT
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

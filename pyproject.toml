@@ -1,0 +1,17 @@
+[project]
+name = "claudia-voice"
+version = "2.0.0"
+description = "Claudia voice: ZONOS3-Mini text to speech behind a bearer-token speech API"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+    "httpx==0.28.1",
+    "numpy==2.5.5",
+    "soxr==1.1.0",
+    "python-multipart==0.0.34",
+]
+
+[tool.uv]
+package = false
