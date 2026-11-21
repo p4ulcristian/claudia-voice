@@ -24,6 +24,10 @@ OmniVoice makes a sentence at a time, not a stream, so long text is spoken
 sentence by sentence and the first one plays while the rest are made. A
 reference clip is encoded once and kept (by its bytes and words), so a voice
 costs nothing after its first sentence. One request at a time; others wait.
+
+With FlashInfer installed (install.sh does it) the model runs on its fused
+kernels, about twice as fast per sentence; --no-flashinfer turns it off. The
+log's "ready" line says which one runs.
 """
 
 from __future__ import annotations
@@ -246,6 +250,20 @@ async def speech(
     return StreamingResponse(stream(), media_type="application/octet-stream")
 
 
+def use_flashinfer() -> str:
+    """Patches the model onto FlashInfer's kernels; returns why not, or "" when it runs.
+    Its prebuilt kernels are picked by the GPU's architecture, which it is told here
+    because it cannot find out without the CUDA compiler."""
+    major, minor = torch.cuda.get_device_capability()
+    os.environ.setdefault("FLASHINFER_CUDA_ARCH_LIST", f"{major}.{minor}{'a' if major >= 9 else ''}")
+    try:
+        from omnivoice.models.omnivoice_flashinfer import apply_flashinfer
+    except ImportError as e:
+        return f"not installed ({e})"
+    apply_flashinfer(model)
+    return ""
+
+
 def main() -> None:
     global model, token, voices_dir, default_voice
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -257,6 +275,7 @@ def main() -> None:
     ap.add_argument("--voices-dir", type=Path, default=Path("~/.config/iris-voice/voices"),
                     help="named voices: <name>/<language>.flac + <language>.txt")
     ap.add_argument("--default-voice", default="", help="the named voice for text alone")
+    ap.add_argument("--no-flashinfer", action="store_true", help="plain PyTorch kernels even when FlashInfer is installed")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     token = args.token_file.expanduser().read_text().strip().encode()
@@ -268,9 +287,11 @@ def main() -> None:
         ap.error(f"--default-voice {default_voice}: no clips in {voices_dir / default_voice}")
     log.info("loading %s", args.model)
     model = OmniVoice.from_pretrained(args.model, device_map="cuda:0", dtype=torch.float16)
+    why_not = "turned off (--no-flashinfer)" if args.no_flashinfer else use_flashinfer()
     model.generate(text="Ready.")            # warm up: the first sentence is slow otherwise
     hosts = args.host or ["127.0.0.1"]
-    log.info("ready on %s, port %d", ", ".join(hosts), args.port)
+    kernels = f"PyTorch kernels, FlashInfer {why_not}" if why_not else "FlashInfer kernels"
+    log.info("ready on %s, port %d, %s", ", ".join(hosts), args.port, kernels)
     uvicorn.Server(uvicorn.Config(app, log_level="warning")).run(sockets=[listen(h, args.port) for h in hosts])
 
 

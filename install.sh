@@ -27,6 +27,13 @@ mkdir -p "$VOICES_DIR"
 
 [ -d "$CODE/.git" ] || git clone -q https://github.com/k2-fsa/OmniVoice.git "$CODE"
 (cd "$CODE" && uv sync -q)
+# FlashInfer, about twice as fast per sentence: its prebuilt kernels for the venv's CUDA, so no
+# CUDA compiler is needed. uv sync above removes it (it is not in OmniVoice's lock), so it goes in after.
+FLASHINFER=0.6.17
+CUDA_TAG=cu$("$CODE/.venv/bin/python" -c 'import torch; print(torch.version.cuda.replace(".", ""))')
+uv pip install -q --python "$CODE/.venv/bin/python" --index-strategy unsafe-best-match \
+    --extra-index-url "https://flashinfer.ai/whl/$CUDA_TAG" \
+    "flashinfer-python==$FLASHINFER" "flashinfer-jit-cache==$FLASHINFER+$CUDA_TAG"
 
 mkdir -p ~/.config/systemd/user
 sed -e "s|CODE_DIR|$CODE|g" -e "s|SERVER_PY|$HERE/server.py|g" -e "s|VOICE_PORT|$PORT|g" -e "s|HOST_ARGS|${HOST_ARGS% }|g" -e "s|TOKEN_FILE|$TOKEN_FILE|g" \

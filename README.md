@@ -33,9 +33,11 @@ any program ── Bearer token, text (+ a voice) ──▶ iris-voice (server.p
   voice" → `female, middle-aged, low pitch`).
 - **Other languages**: a clip in one language gives that language's accent in
   another. For accent-free Hungarian, clone a Hungarian clip.
-- **Speed** on an RTX 5060 Ti: about 7× real time. OmniVoice makes a sentence
-  at a time, so the first sentence plays while the rest are made.
-- **Memory**: about 5 GB of GPU memory while it runs.
+- **Speed** on an RTX 5060 Ti: about 8× real time; the first sentence is ready
+  in about 0.5 s. OmniVoice makes a sentence at a time, so the first sentence
+  plays while the rest are made. FlashInfer's kernels (installed by
+  `install.sh`, off with `--no-flashinfer`) halve the time per sentence.
+- **Memory**: about 6 GB of GPU memory while it runs.
 - **License**: the code is Apache 2.0, the model weights CC-BY-NC 4.0
   (non-commercial).
 
@@ -46,7 +48,7 @@ git clone https://github.com/p4ulcristian/iris-voice && iris-voice/install.sh
 ```
 
 It makes the token, clones OmniVoice (to `~/.local/share/omnivoice`, or
-`VOICE_CODE`), syncs its venv, downloads the model (~2.5 GB) and starts the
+`VOICE_CODE`), syncs its venv, adds FlashInfer, downloads the model (~2.5 GB) and starts the
 user service `iris-voice` on `127.0.0.1:7860` (`VOICE_PORT`).
 `VOICE_HOSTS="127.0.0.1 <address>"` makes it listen on more addresses, a VPN's
 for a proxy in front; an address that is not up yet is bound anyway and
